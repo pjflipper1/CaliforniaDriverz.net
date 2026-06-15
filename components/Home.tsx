@@ -1,117 +1,25 @@
-"use client";
-
-import { useMemo } from "react";
+import Link from "next/link";
 import NavBar from "@/components/NavBar";
-import questions from "@/data/questions.js";
-import {
-  TEST_PASS,
-  shuffle,
-  groupByCategory,
-  type ExamVariant,
-  type Question,
-} from "@/lib/quiz";
 
-type HomeProps = {
-  examVariant: ExamVariant;
-  setExamVariant: (v: ExamVariant) => void;
-  onStart: (label: string, queue: Question[], passN?: number | null) => void;
-  onStartExam: () => void;
-};
-
-export default function Home({
-  examVariant,
-  setExamVariant,
-  onStart,
-  onStartExam,
-}: HomeProps) {
-  const cats = useMemo(() => groupByCategory(questions), []);
-  const catNames = useMemo(() => Object.keys(cats).sort(), [cats]);
-  const variant = TEST_PASS[examVariant];
-
+export default function Home() {
   return (
     <section className="screen hero">
       <NavBar />
 
       <div className="section-head">
-        <h2>Choose how to study</h2>
-        <span className="hint">pick a mode</span>
+        <h2>Ready to practice?</h2>
+        <span className="hint">mock exam</span>
       </div>
       <div className="modes">
-        <button className="mode feature" onClick={onStartExam}>
-          <span className="badge">{variant.n} Q</span>
+        <Link href="/quiz" className="mode feature">
+          <span className="badge">Mock</span>
           <span className="tag">Exam simulation</span>
-          <span className="t">Mock Exam</span>
+          <span className="t">Start Mock Exam</span>
           <span className="d">
-            A full run that mirrors the real DMV test. Get your pass/fail verdict at
-            the end.
+            A full run that mirrors the real DMV test. Choose your exam length,
+            then get a pass/fail verdict at the end.
           </span>
-        </button>
-
-        <div className="mode static">
-          <span className="tag">Exam length</span>
-          <span className="t" style={{ fontSize: 16 }}>
-            Who&rsquo;s testing?
-          </span>
-          <div className="exam-opts">
-            <button
-              className="pill"
-              aria-pressed={examVariant === "teen"}
-              onClick={() => setExamVariant("teen")}
-            >
-              Under 18 · 46 Q
-            </button>
-            <button
-              className="pill"
-              aria-pressed={examVariant === "adult"}
-              onClick={() => setExamVariant("adult")}
-            >
-              Adult 18+ · 36 Q
-            </button>
-          </div>
-          <span className="d" style={{ marginTop: 10 }}>
-            {variant.note}
-          </span>
-        </div>
-
-        <button
-          className="mode"
-          onClick={() => onStart("Quick 10", shuffle(questions).slice(0, 10))}
-        >
-          <span className="tag">Warm-up</span>
-          <span className="t">Quick 10</span>
-          <span className="d">
-            Ten random questions for a fast check-in. Great between study breaks.
-          </span>
-        </button>
-
-        <button
-          className="mode"
-          onClick={() => onStart("Marathon · Full Bank", shuffle(questions))}
-        >
-          <span className="badge">460 Q</span>
-          <span className="tag">Full bank</span>
-          <span className="t">Marathon</span>
-          <span className="d">
-            Every question in the bank, shuffled. Work through it all at your own pace.
-          </span>
-        </button>
-      </div>
-
-      <div className="section-head">
-        <h2>Or drill one topic</h2>
-        <span className="hint">{catNames.length} topics</span>
-      </div>
-      <div className="cats">
-        {catNames.map((c) => (
-          <button
-            key={c}
-            className="cat"
-            onClick={() => onStart(c, shuffle(cats[c]))}
-          >
-            <span className="cn">{c}</span>
-            <span className="cc">{cats[c].length}</span>
-          </button>
-        ))}
+        </Link>
       </div>
     </section>
   );

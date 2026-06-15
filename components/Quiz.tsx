@@ -1,14 +1,16 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { LETTERS, pad2, type Question } from "@/lib/quiz";
+import QuestionDisplay from "@/components/QuestionDisplay";
+import type { Question } from "@/lib/quiz";
 
 type QuizProps = {
   label: string;
   queue: Question[];
   picks: (number | null)[];
   onPick: (idx: number, choice: number) => void;
-  onFinish: () => void;
+  onExit?: () => void;
+  onProgressChange?: (progress: { current: number; total: number }) => void;
 };
 
 export default function Quiz({
@@ -16,16 +18,22 @@ export default function Quiz({
   queue,
   picks,
   onPick,
-  onFinish,
+  onExit,
+  onProgressChange,
 }: QuizProps) {
   const [idx, setIdx] = useState(0);
   const n = queue.length;
   const q = queue[idx];
   const picked = picks[idx];
-  const answered = picked !== null && picked !== undefined;
-  const correct = picks.filter((p, i) => p === queue[i].answer).length;
-  const pct = Math.round(((idx + (answered ? 1 : 0)) / n) * 100);
-  const isRight = picked === q.answer;
+  const isLast = idx >= n - 1;
+
+  useEffect(() => {
+    onProgressChange?.({ current: idx + 1, total: n });
+  }, [idx, n, onProgressChange]);
+
+  useEffect(() => {
+    setIdx(0);
+  }, [queue]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -42,19 +50,16 @@ export default function Quiz({
 
   const advance = useCallback(() => {
     if (picks[idx] === null || picks[idx] === undefined) return;
-    if (idx >= n - 1) {
-      onFinish();
-      return;
-    }
+    if (idx >= n - 1) return;
     setIdx((v) => v + 1);
-  }, [idx, n, picks, onFinish]);
+  }, [idx, n, picks]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (["1", "2", "3", "4"].includes(e.key)) {
         choose(parseInt(e.key, 10) - 1);
       } else if (e.key === "Enter" || e.key === "ArrowRight") {
-        if (picks[idx] !== null && picks[idx] !== undefined) {
+        if (picks[idx] !== null && picks[idx] !== undefined && !isLast) {
           e.preventDefault();
           advance();
         }
@@ -62,72 +67,23 @@ export default function Quiz({
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [choose, advance, picks, idx]);
+  }, [choose, advance, picks, idx, isLast]);
 
   return (
-    <section className="screen">
-      <div className="quiz-top">
-        <div className="progress-row">
-          <div className="odometer">
-            <span className="cur">{pad2(idx + 1)}</span>
-            <span className="sep">/</span>
-            <span>{pad2(n)}</span>
-            &nbsp;<span className="lbl">{label}</span>
-          </div>
-          <div className="score-chip">
-            ✓ <b>{correct}</b> correct
-          </div>
-        </div>
-        <div className="bar">
-          <i style={{ width: `${pct}%` }} />
-        </div>
-      </div>
-
-      <div className="qcard">
-        <div className="qcat">{q.cat}</div>
-        <div className="qtext">{q.q}</div>
-        <div className="opts">
-          {q.options.map((o, i) => {
-            let cls = "opt";
-            if (answered) {
-              if (i === q.answer) cls += " correct";
-              else if (i === picked) cls += " wrong";
-              else cls += " dim";
-            }
-            return (
-              <button
-                key={i}
-                className={cls}
-                disabled={answered}
-                onClick={() => choose(i)}
-              >
-                <span className="mk">{LETTERS[i]}</span>
-                <span className="ot">{o}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {answered && (
-          <div className={"explain" + (isRight ? "" : " miss")}>
-            <span className="lab">
-              {isRight ? "Correct" : "The answer is " + LETTERS[q.answer]}
-            </span>
-            {q.why}
-          </div>
-        )}
-
-        <div className="qfoot">
-          <span className="kbd-hint">
-            <kbd>1</kbd>
-            <kbd>2</kbd>
-            <kbd>3</kbd> to answer · <kbd>↵</kbd> next
-          </span>
-          <button className="btn btn-primary" disabled={!answered} onClick={advance}>
-            {idx === n - 1 ? "See results" : "Next question"} →
-          </button>
-        </div>
-      </div>
+    <section className="screen quiz-main">
+      <p className="quiz-session-label">{label}</p>
+      <QuestionDisplay
+        question={q}
+        picked={picked}
+        isLast={isLast}
+        onChoose={choose}
+        onAdvance={advance}
+      />
+      {onExit && (
+        <button className="quiz-end-btn" onClick={onExit}>
+          End session
+        </button>
+      )}
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Public_Sans, Saira, Space_Mono } from "next/font/google";
+import Providers from "./providers";
 import "./globals.css";
 
 const publicSans = Public_Sans({
@@ -35,7 +36,9 @@ export default function RootLayout({
       lang="en"
       className={`${publicSans.variable} ${saira.variable} ${spaceMono.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }
